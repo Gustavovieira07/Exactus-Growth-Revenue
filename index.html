@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exactus — Growth Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1F3C;--navy2:#1A3358;--accent:#3B8EF0;
+  --gold:#C9973A;--gold2:#F0BC5A;--cream:#F7F5F0;
+  --gray:#8A8F9E;--lgray:#EDF1F8;--border:#D8E0EE;
+  --green:#1E6B3C;--green-l:#E6F4EC;
+  --amber:#854F0B;--amber-l:#FEF3E2;
+  --red:#A32D2D;--red-l:#FEF0F0;
+  --blue-l:#E6F1FB;--blue-d:#185FA5;
+  --purp:#3C3489;--purp-l:#EEEDFE;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
+
+/* HEADER */
+header{background:var(--navy);position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(59,142,240,0.2)}
+.header-inner{max-width:1100px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'DM Serif Display',serif;font-size:18px;color:#fff}
+.logo span{color:var(--gold2)}
+.logo-sub{font-size:10px;color:var(--gray);letter-spacing:.1em;text-transform:uppercase;margin-top:1px}
+
+/* HERO */
+.hero{background:var(--navy);padding:40px 24px 48px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 65% 55% at 50% 0%,rgba(59,142,240,0.14) 0%,transparent 65%);pointer-events:none}
+.hero-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);display:block;margin-bottom:12px}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(24px,4vw,38px);color:#fff;line-height:1.2;margin-bottom:10px}
+.hero h1 em{font-style:italic;color:var(--gold2)}
+.hero p{font-size:13px;color:#9AB5D4;max-width:500px;margin:0 auto}
+
+/* LAYOUT */
+.page{max-width:1100px;margin:0 auto;padding:32px 24px 72px;display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+
+/* PAINEL DE INPUTS */
+.inputs-panel{display:flex;flex-direction:column;gap:14px;position:sticky;top:72px}
+.input-card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.input-card-header{padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--lgray)}
+.input-card-icon{font-size:15px}
+.input-card-title{font-size:13px;font-weight:600;color:var(--navy)}
+.input-card-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:11px;font-weight:500;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+.field-val{font-size:13px;font-weight:600;color:var(--navy)}
+.field-hint{font-size:10px;color:var(--gray);margin-top:1px}
+
+input[type=range]{width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;background:var(--lgray)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 2px 5px rgba(59,142,240,0.3);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #fff;cursor:pointer}
+
+input[type=number]{width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--navy);outline:none;background:#fff;transition:border-color .15s}
+input[type=number]:focus{border-color:var(--accent)}
+
+.divider{height:1px;background:var(--lgray);margin:2px 0}
+
+/* RESULTS PANEL */
+.results-panel{display:flex;flex-direction:column;gap:16px}
+
+/* CENÁRIOS */
+.cenarios-bar{display:flex;gap:8px;flex-wrap:wrap}
+.cen-btn{padding:7px 16px;border-radius:100px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--gray);transition:all .15s;font-family:'DM Sans',sans-serif}
+.cen-btn:hover{border-color:var(--accent);color:var(--blue-d)}
+.cen-btn.active{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi-label{font-size:10px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.kpi-val{font-family:'DM Serif Display',serif;font-size:22px;color:var(--navy);margin-bottom:2px}
+.kpi-sub{font-size:11px;color:var(--gray)}
+.kpi-delta{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 6px;border-radius:100px;margin-top:4px}
+
+/* RECEITA BREAKDOWN */
+.breakdown-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px}
+.card-title{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.card-title span{font-size:15px}
+.brk-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--lgray)}
+.brk-row:last-child{border-bottom:none;padding-top:10px;margin-top:4px}
+.brk-label{font-size:12px;color:var(--gray);min-width:160px;flex-shrink:0}
+.brk-bar-wrap{flex:1;height:6px;background:var(--lgray);border-radius:3px;overflow:hidden}
+.brk-bar{height:100%;border-radius:3px;transition:width .5s ease}
+.brk-val{font-size:13px;font-weight:600;color:var(--navy);min-width:72px;text-align:right}
+.brk-sub{font-size:10px;color:var(--gray);text-align:right;min-width:72px}
+
+/* FUNIL */
+.funil-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px}
+.funil-steps{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.funil-step{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;position:relative;overflow:hidden}
+.funil-step::before{content:'';position:absolute;left:0;top:0;bottom:0;border-radius:10px 0 0 10px;transition:width .5s ease}
+.funil-num{font-size:10px;font-weight:600;color:var(--gray);min-width:16px;position:relative;z-index:1}
+.funil-label{font-size:12px;color:var(--navy);flex:1;position:relative;z-index:1}
+.funil-val{font-size:13px;font-weight:600;position:relative;z-index:1}
+.funil-pct{font-size:10px;color:var(--gray);min-width:36px;text-align:right;position:relative;z-index:1}
+.funil-arrow{text-align:center;font-size:12px;color:var(--gray);padding:0}
+
+/* MRR EVOLUTION */
+.mrr-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px}
+.mrr-months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.mrr-month{background:var(--lgray);border-radius:8px;padding:8px 6px;text-align:center}
+.mrr-month-label{font-size:9px;color:var(--gray);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.mrr-month-val{font-size:12px;font-weight:600;color:var(--navy)}
+.mrr-month-sub{font-size:9px;color:var(--gray);margin-top:2px}
+.mrr-bar-mini{height:3px;border-radius:2px;margin-top:5px;transition:width .4s}
+
+/* CAPACITY */
+.capacity-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px}
+.capacity-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cap-item{background:var(--lgray);border-radius:10px;padding:12px}
+.cap-label{font-size:10px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.cap-val{font-size:18px;font-weight:600;font-family:'DM Serif Display',serif}
+.cap-sub{font-size:11px;color:var(--gray);margin-top:2px}
+.cap-status{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:100px;margin-top:5px}
+
+/* ALERTA */
+.alerta{border-left:3px solid;padding:10px 14px;border-radius:0 10px 10px 0;font-size:12px;line-height:1.6;margin-top:4px}
+
+@media(max-width:900px){
+  .page{grid-template-columns:1fr;gap:16px}
+  .inputs-panel{position:static}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .mrr-months{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:500px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .cenarios-bar{gap:6px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="logo">EXACTUS<span>.</span></div>
+      <div class="logo-sub">Growth Simulator</div>
+    </div>
+    <div style="font-size:11px;color:var(--gray)">Revenue · Funil · Capacity Planning</div>
+  </div>
+</header>
+
+<div class="hero">
+  <span class="hero-label">Modelo financeiro completo</span>
+  <h1>Simule o crescimento<br>da <em>Exactus</em></h1>
+  <p>Funil de vendas, receita por camada, MRR com churn e capacidade de entrega — tudo em tempo real.</p>
+</div>
+
+<div class="page">
+
+  <!-- ══ INPUTS ══════════════════════════════════════════════════════ -->
+  <div class="inputs-panel">
+
+    <!-- Cenários rápidos -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.08em">Cenários</div>
+      <div class="cenarios-bar">
+        <button class="cen-btn active" id="cen-0" onclick="aplicar(0)">Mês 3</button>
+        <button class="cen-btn" id="cen-1" onclick="aplicar(1)">Mês 6</button>
+        <button class="cen-btn" id="cen-2" onclick="aplicar(2)">Mês 12</button>
+        <button class="cen-btn" id="cen-3" onclick="aplicar(3)">Escala</button>
+        <button class="cen-btn" id="cen-c" onclick="aplicar(-1)" style="border-style:dashed">Custom</button>
+      </div>
+    </div>
+
+    <!-- Funil comercial -->
+    <div class="input-card">
+      <div class="input-card-header">
+        <span class="input-card-icon">🎯</span>
+        <span class="input-card-title">Funil Comercial</span>
+      </div>
+      <div class="input-card-body">
+        <div class="field">
+          <div class="field-label">Leads novos / mês <span class="field-val" id="lbl-leads">80</span></div>
+          <input type="range" id="sl-leads" min="10" max="500" value="80" step="5" oninput="calcular()">
+          <div class="field-hint">Total de contatos que entram no topo do funil</div>
+        </div>
+        <div class="divider"></div>
+        <div class="field">
+          <div class="field-label">Taxa MQL (%) <span class="field-val" id="lbl-mql">40</span>%</div>
+          <input type="range" id="sl-mql" min="5" max="80" value="40" oninput="calcular()">
+          <div class="field-hint">Leads que têm fit para o serviço</div>
+        </div>
+        <div class="field">
+          <div class="field-label">Taxa SQL (%) <span class="field-val" id="lbl-sql">50</span>%</div>
+          <input type="range" id="sl-sql" min="5" max="80" value="50" oninput="calcular()">
+          <div class="field-hint">MQLs que chegam a uma proposta</div>
+        </div>
+        <div class="field">
+          <div class="field-label">Conversão proposta→contrato (%) <span class="field-val" id="lbl-conv">40</span>%</div>
+          <input type="range" id="sl-conv" min="5" max="80" value="40" oninput="calcular()">
+          <div class="field-hint">Referência mercado B2B: 30–45%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time de vendas -->
+    <div class="input-card">
+      <div class="input-card-header">
+        <span class="input-card-icon">👥</span>
+        <span class="input-card-title">Time de Vendas</span>
+      </div>
+      <div class="input-card-body">
+        <div class="field">
+          <div class="field-label">Squads de vendas <span class="field-val" id="lbl-squads">1</span></div>
+          <input type="range" id="sl-squads" min="1" max="10" value="1" oninput="calcular()">
+        </div>
+        <div class="field">
+          <div class="field-label">Vendedores por squad <span class="field-val" id="lbl-vend">2</span></div>
+          <input type="range" id="sl-vend" min="1" max="8" value="2" oninput="calcular()">
+        </div>
+        <div class="field">
+          <div class="field-label">Propostas/vendedor/mês <span class="field-val" id="lbl-prop">8</span></div>
+          <input type="range" id="sl-prop" min="2" max="30" value="8" oninput="calcular()">
+          <div class="field-hint">Capacidade de geração de proposta</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Receita por produto -->
+    <div class="input-card">
+      <div class="input-card-header">
+        <span class="input-card-icon">💰</span>
+        <span class="input-card-title">Ticket Médio por Serviço</span>
+      </div>
+      <div class="input-card-body">
+        <div class="field">
+          <div class="field-label">Ticket Diagnosis (R$)</div>
+          <input type="number" id="inp-tdiag" value="13000" min="1000" max="100000" step="500" oninput="calcular()">
+        </div>
+        <div class="field">
+          <div class="field-label">Ticket Setup fee (R$)</div>
+          <input type="number" id="inp-tsetup" value="2000" min="0" max="20000" step="250" oninput="calcular()">
+          <div class="field-hint">Cobrado no mês de adesão ao retainer</div>
+        </div>
+        <div class="field">
+          <div class="field-label">MRR médio por cliente (R$/mês)</div>
+          <input type="number" id="inp-tmrr" value="3500" min="500" max="20000" step="250" oninput="calcular()">
+        </div>
+        <div class="field">
+          <div class="field-label">Ticket Value Project (R$)</div>
+          <input type="number" id="inp-tvp" value="35000" min="5000" max="200000" step="1000" oninput="calcular()">
+        </div>
+        <div class="divider"></div>
+        <div class="field">
+          <div class="field-label">% novos contratos → retainer <span class="field-val" id="lbl-conv-ret">65</span>%</div>
+          <input type="range" id="sl-conv-ret" min="10" max="100" value="65" oninput="calcular()">
+          <div class="field-hint">Dos contratos fechados, quantos viram MRR</div>
+        </div>
+        <div class="field">
+          <div class="field-label">Churn mensal do MRR (%) <span class="field-val" id="lbl-churn">2</span>%</div>
+          <input type="range" id="sl-churn" min="0" max="15" value="2" step="0.5" oninput="calcular()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Capacity de entrega -->
+    <div class="input-card">
+      <div class="input-card-header">
+        <span class="input-card-icon">⚙️</span>
+        <span class="input-card-title">Capacity de Entrega</span>
+      </div>
+      <div class="input-card-body">
+        <div class="field">
+          <div class="field-label">Pessoas de entrega atuais <span class="field-val" id="lbl-entreg">2</span></div>
+          <input type="range" id="sl-entreg" min="1" max="30" value="2" oninput="calcular()">
+          <div class="field-hint">Técnicos + analistas na equipe</div>
+        </div>
+        <div class="field">
+          <div class="field-label">Projetos simultâneos / pessoa <span class="field-val" id="lbl-proj-pessoa">3</span></div>
+          <input type="range" id="sl-proj-pessoa" min="1" max="10" value="3" oninput="calcular()">
+        </div>
+        <div class="field">
+          <div class="field-label">Margem operacional (%) <span class="field-val" id="lbl-mg">60</span>%</div>
+          <input type="range" id="sl-mg" min="20" max="85" value="60" step="5" oninput="calcular()">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ RESULTADOS ═══════════════════════════════════════════════════ -->
+  <div class="results-panel">
+
+    <!-- KPIs topo -->
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Receita Bruta / Mês</div>
+        <div class="kpi-val" id="kpi-bruta">R$0</div>
+        <div class="kpi-sub" id="kpi-bruta-sub">—</div>
+      </div>
+      <div class="kpi-box" style="border-color:var(--green)">
+        <div class="kpi-label">Lucro Líquido / Mês</div>
+        <div class="kpi-val" id="kpi-lucro" style="color:var(--green)">R$0</div>
+        <div class="kpi-sub" id="kpi-margem">Margem: —</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">MRR Atual</div>
+        <div class="kpi-val" id="kpi-mrr" style="color:var(--blue-d)">R$0</div>
+        <div class="kpi-sub" id="kpi-mrr-sub">—</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Contratos Fechados / Mês</div>
+        <div class="kpi-val" id="kpi-contratos">0</div>
+        <div class="kpi-sub" id="kpi-contratos-sub">—</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Receita Anual (projeção)</div>
+        <div class="kpi-val" id="kpi-anual" style="color:var(--amber)">R$0</div>
+        <div class="kpi-sub">12 meses</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Lucro Anual (projeção)</div>
+        <div class="kpi-val" id="kpi-lucro-anual">R$0</div>
+        <div class="kpi-sub">após impostos e custos</div>
+      </div>
+    </div>
+
+    <!-- Funil de conversão -->
+    <div class="funil-card">
+      <div class="card-title"><span>🎯</span> Funil de Conversão Mensal</div>
+      <div class="funil-steps" id="funil-steps"></div>
+    </div>
+
+    <!-- Breakdown receita -->
+    <div class="breakdown-card">
+      <div class="card-title"><span>💰</span> Composição da Receita Mensal</div>
+      <div id="brk-rows"></div>
+    </div>
+
+    <!-- MRR 6 meses -->
+    <div class="mrr-card">
+      <div class="card-title"><span>📈</span> Projeção MRR — próximos 6 meses</div>
+      <div style="font-size:11px;color:var(--gray);margin-bottom:8px">Considera novos retainers + churn mensal de <span id="mrr-churn-label">2%</span></div>
+      <div class="mrr-months" id="mrr-months"></div>
+    </div>
+
+    <!-- Capacity de entrega -->
+    <div class="capacity-card">
+      <div class="card-title"><span>⚙️</span> Capacity de Entrega</div>
+      <div class="capacity-grid" id="cap-grid"></div>
+      <div id="cap-alerta" style="margin-top:10px"></div>
+    </div>
+
+  </div>
+</div>
+
+<div style="max-width:1100px;margin:0 auto;padding:0 24px 48px">
+  <div style="border-top:1px solid var(--border);padding-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div style="font-family:'DM Serif Display',serif;font-size:15px;color:var(--navy)">EXACTUS<span style="color:var(--gold)">.</span></div>
+    <div style="font-size:11px;color:var(--gray)">contato@exactusconsulting.com.br · Campinas, SP</div>
+  </div>
+</div>
+
+<script>
+// ── CENÁRIOS PRÉ-DEFINIDOS ────────────────────────────────────────────────
+const CENS = [
+  { leads:40,  mql:35, sql:45, conv:35, squads:1, vend:1, prop:6,  tdiag:13000, tsetup:2000, tmrr:3500, tvp:35000, convRet:60, churn:2, entreg:2, projP:3, mg:55 },
+  { leads:80,  mql:40, sql:50, conv:40, squads:1, vend:2, prop:8,  tdiag:13000, tsetup:2000, tmrr:3500, tvp:35000, convRet:65, churn:2, entreg:3, projP:3, mg:60 },
+  { leads:150, mql:42, sql:52, conv:42, squads:2, vend:2, prop:10, tdiag:13000, tsetup:2000, tmrr:3500, tvp:35000, convRet:68, churn:2, entreg:5, projP:4, mg:65 },
+  { leads:300, mql:45, sql:55, conv:45, squads:3, vend:3, prop:12, tdiag:15000, tsetup:2500, tmrr:4000, tvp:40000, convRet:70, churn:2, entreg:10, projP:4, mg:70 },
+]
+
+function g(id){ return document.getElementById(id) }
+
+function fmt(n){
+  if(n>=1000000) return 'R$'+(n/1000000).toFixed(1)+'M'
+  if(n>=1000) return 'R$'+Math.round(n/1000)+'k'
+  return 'R$'+Math.round(n).toLocaleString('pt-BR')
+}
+function fmtN(n){ return Math.round(n).toLocaleString('pt-BR') }
+
+function calcular(){
+  // ── LER INPUTS ──────────────────────────────────────────────────
+  const leads    = +g('sl-leads').value
+  const mqlPct   = +g('sl-mql').value / 100
+  const sqlPct   = +g('sl-sql').value / 100
+  const convPct  = +g('sl-conv').value / 100
+  const squads   = +g('sl-squads').value
+  const vend     = +g('sl-vend').value
+  const propP    = +g('sl-prop').value
+  const tDiag    = +g('inp-tdiag').value
+  const tSetup   = +g('inp-tsetup').value
+  const tMrr     = +g('inp-tmrr').value
+  const tVp      = +g('inp-tvp').value
+  const convRet  = +g('sl-conv-ret').value / 100
+  const churnPct = +g('sl-churn').value / 100
+  const entreg   = +g('sl-entreg').value
+  const projP2   = +g('sl-proj-pessoa').value
+  const mgPct    = +g('sl-mg').value / 100
+
+  // ── ATUALIZAR LABELS ────────────────────────────────────────────
+  g('lbl-leads').textContent = leads
+  g('lbl-mql').textContent   = Math.round(mqlPct*100)
+  g('lbl-sql').textContent   = Math.round(sqlPct*100)
+  g('lbl-conv').textContent  = Math.round(convPct*100)
+  g('lbl-squads').textContent= squads
+  g('lbl-vend').textContent  = vend
+  g('lbl-prop').textContent  = propP
+  g('lbl-conv-ret').textContent = Math.round(convRet*100)
+  g('lbl-churn').textContent = +g('sl-churn').value
+  g('lbl-entreg').textContent= entreg
+  g('lbl-proj-pessoa').textContent = projP2
+  g('lbl-mg').textContent    = Math.round(mgPct*100)
+  g('mrr-churn-label').textContent = (+g('sl-churn').value)+'%'
+
+  // ── FUNIL ────────────────────────────────────────────────────────
+  const mql       = Math.round(leads * mqlPct)
+  const sql       = Math.round(mql * sqlPct)
+  const propostas = Math.min(sql, squads * vend * propP) // limitado pela capacity de vendas
+  const contratos = Math.round(propostas * convPct)
+  const novosRet  = Math.round(contratos * convRet)
+  const novosProj = contratos - novosRet // projetos pontuais (diagnosis, VP)
+
+  // ── RECEITA ──────────────────────────────────────────────────────
+  // MRR base (acumulado — aqui usamos como snapshot do mês corrente)
+  // Para o breakdown, calculamos quanto entra de cada camada
+  const rDiag   = novosProj * tDiag          // diagnósticos e projetos pontuais
+  const rSetup  = novosRet  * tSetup          // setup fee dos novos retainers
+  const rMrr    = novosRet  * tMrr            // MRR dos novos (apenas novos, no mês 1)
+  // MRR acumulado: assumimos base já existente = 3x novos (estado "estacionário simplificado")
+  const mrrBase = novosRet * tMrr * 3         // MRR recorrente da base existente
+  const mrrChurn= mrrBase * churnPct          // perda por churn
+  const mrrLiq  = mrrBase + rMrr - mrrChurn   // MRR líquido
+
+  const bruta   = rDiag + rSetup + mrrLiq
+  const impostos= bruta * 0.135
+  const liquida = bruta - impostos
+  const lucro   = liquida * mgPct
+
+  // ── KPIs ─────────────────────────────────────────────────────────
+  g('kpi-bruta').textContent      = fmt(bruta)
+  g('kpi-bruta-sub').textContent  = `Anual: ${fmt(bruta*12)}`
+  g('kpi-lucro').textContent      = fmt(lucro)
+  g('kpi-margem').textContent     = `Margem: ${Math.round(mgPct*100)}%`
+  g('kpi-mrr').textContent        = fmt(mrrLiq)
+  g('kpi-mrr-sub').textContent    = `Churn: ${fmt(mrrChurn)}/mês`
+  g('kpi-contratos').textContent  = contratos
+  g('kpi-contratos-sub').textContent = `${novosRet} retainers + ${novosProj} projetos`
+  g('kpi-anual').textContent      = fmt(bruta * 12)
+  g('kpi-lucro-anual').textContent= fmt(lucro * 12)
+
+  // ── FUNIL VISUAL ─────────────────────────────────────────────────
+  const steps = [
+    { label:'Leads (topo)',     val:leads,     pct:100,                        cor:'#8A8F9E', tag:'' },
+    { label:'MQL (fit confirmado)', val:mql,   pct:Math.round(mql/leads*100),  cor:'#3B8EF0', tag:`${Math.round(mqlPct*100)}% dos leads` },
+    { label:'SQL (proposta)',   val:sql,       pct:Math.round(sql/leads*100),  cor:'#C9973A', tag:`${Math.round(sqlPct*100)}% dos MQLs` },
+    { label:'Propostas enviadas',val:propostas,pct:Math.round(propostas/leads*100), cor:'#7F77DD', tag:`Cap: ${squads*vend*propP}/mês` },
+    { label:'Contratos fechados',val:contratos,pct:Math.round(contratos/leads*100), cor:'#1E6B3C', tag:`${Math.round(convPct*100)}% conv.` },
+  ]
+  const funil = g('funil-steps')
+  funil.innerHTML = steps.map((s,i) => `
+    <div class="funil-step" style="background:${s.cor}10">
+      <div class="funil-num">${i+1}</div>
+      <div class="funil-label" style="font-weight:${i===4?600:400};color:${i===4?s.cor:'var(--navy)'}">${s.label}</div>
+      <div class="funil-val" style="color:${s.cor}">${fmtN(s.val)}</div>
+      <div class="funil-pct" style="color:${s.cor}">${s.tag}</div>
+    </div>
+    ${i<steps.length-1?'<div class="funil-arrow">↓</div>':''}
+  `).join('')
+
+  // ── BREAKDOWN RECEITA ─────────────────────────────────────────────
+  const totalR = bruta || 1
+  const brkItems = [
+    { label:'Receita contratada (Diagnosis/Projetos)', val:rDiag,  cor:'#3B8EF0' },
+    { label:'Novas receitas — Setup fees',            val:rSetup, cor:'#7F77DD' },
+    { label:'MRR (base recorrente)',                  val:mrrBase,cor:'#C9973A' },
+    { label:'Novo MRR (novos retainers)',              val:rMrr,   cor:'#1E6B3C' },
+    { label:'(-) Churn MRR',                          val:-mrrChurn, cor:'#A32D2D' },
+    { label:'RECEITA BRUTA TOTAL',                    val:bruta,  cor:null, total:true },
+  ]
+  g('brk-rows').innerHTML = brkItems.map(b => `
+    <div class="brk-row" style="${b.total?'font-weight:600;border-top:2px solid var(--border);padding-top:10px':''}">
+      <div class="brk-label" style="color:${b.total?'var(--navy)':'var(--gray)'};font-weight:${b.total?600:400}">${b.label}</div>
+      <div class="brk-bar-wrap">${b.total?'':b.val<0?
+        `<div class="brk-bar" style="width:${Math.abs(b.val)/totalR*100}%;background:${b.cor};opacity:.5"></div>`:
+        `<div class="brk-bar" style="width:${b.val/totalR*100}%;background:${b.cor}"></div>`}
+      </div>
+      <div class="brk-val" style="color:${b.val<0?'var(--red)':(b.total?'var(--navy)':b.cor)}">${b.val<0?'('+fmt(Math.abs(b.val))+')':fmt(b.val)}</div>
+    </div>
+  `).join('')
+
+  // ── MRR 6 MESES ──────────────────────────────────────────────────
+  const mrrMeses = []
+  let mrrAcc = mrrLiq
+  const MESES = ['M+1','M+2','M+3','M+4','M+5','M+6']
+  for(let i=0;i<6;i++){
+    const novoMrr = rMrr * (1 + i*0.08) // crescimento orgânico suave
+    const churnM  = mrrAcc * churnPct
+    mrrAcc = mrrAcc + novoMrr - churnM
+    mrrMeses.push({ label:MESES[i], val:mrrAcc, novo:novoMrr, churn:churnM })
+  }
+  const mrrMax = Math.max(...mrrMeses.map(m=>m.val))
+  g('mrr-months').innerHTML = mrrMeses.map(m => `
+    <div class="mrr-month">
+      <div class="mrr-month-label">${m.label}</div>
+      <div class="mrr-month-val">${fmt(m.val)}</div>
+      <div class="mrr-month-sub">+${fmt(m.novo)} / -${fmt(m.churn)}</div>
+      <div class="mrr-bar-mini" style="width:${m.val/mrrMax*100}%;background:var(--accent)"></div>
+    </div>
+  `).join('')
+
+  // ── CAPACITY DE ENTREGA ───────────────────────────────────────────
+  const capTotal     = entreg * projP2
+  const demanda      = contratos
+  const capLivre     = capTotal - demanda
+  const capPct       = Math.round(demanda/capTotal*100) || 0
+  const pessoasFalt  = demanda > capTotal ? Math.ceil((demanda-capTotal)/projP2) : 0
+
+  let capStatus, capStatusBg, capStatusCor
+  if(capPct<=70){ capStatus='✓ Folga'; capStatusBg=GREEN_L='var(--green-l)'; capStatusCor='var(--green)' }
+  else if(capPct<=90){ capStatus='⚠ Atenção'; capStatusBg='var(--amber-l)'; capStatusCor='var(--amber)' }
+  else{ capStatus='! Saturado'; capStatusBg='var(--red-l)'; capStatusCor='var(--red)' }
+
+  g('cap-grid').innerHTML = `
+    <div class="cap-item">
+      <div class="cap-label">Capacidade total</div>
+      <div class="cap-val" style="color:var(--blue-d)">${capTotal}</div>
+      <div class="cap-sub">${entreg} pessoas × ${projP2} proj./pessoa</div>
+    </div>
+    <div class="cap-item">
+      <div class="cap-label">Demanda de entrega</div>
+      <div class="cap-val" style="color:${capPct>90?'var(--red)':'var(--navy)'}">${demanda}</div>
+      <div class="cap-sub">${contratos} novos contratos</div>
+      <span class="cap-status" style="background:${capStatusBg};color:${capStatusCor}">${capStatus} · ${capPct}% ocupado</span>
+    </div>
+    <div class="cap-item">
+      <div class="cap-label">Slots livres</div>
+      <div class="cap-val" style="color:${capLivre<0?'var(--red)':'var(--green)'}">${Math.max(0,capLivre)}</div>
+      <div class="cap-sub">projetos simultâneos disponíveis</div>
+    </div>
+    <div class="cap-item">
+      <div class="cap-label">Pessoas necessárias</div>
+      <div class="cap-val" style="color:var(--navy)">${pessoasFalt>0?entreg+pessoasFalt:entreg}</div>
+      <div class="cap-sub">${pessoasFalt>0?`+${pessoasFalt} a contratar`:'equipe atual suficiente'}</div>
+    </div>
+  `
+
+  const alertaEl = g('cap-alerta')
+  if(pessoasFalt>0){
+    alertaEl.innerHTML = `<div class="alerta" style="border-color:var(--red);background:var(--red-l);color:var(--red)">
+      <strong>Capacidade insuficiente:</strong> com o volume de vendas atual, você precisa contratar mais ${pessoasFalt} pessoa(s) de entrega. Sem isso, o SLA vai ser comprometido e o churn vai subir.
+    </div>`
+  } else if(capPct>80){
+    alertaEl.innerHTML = `<div class="alerta" style="border-color:var(--gold);background:var(--amber-l);color:var(--amber)">
+      <strong>Atenção:</strong> capacidade acima de 80%. Considere contratar antes de escalar as vendas para evitar sobrecarga.
+    </div>`
+  } else {
+    alertaEl.innerHTML = `<div class="alerta" style="border-color:var(--green);background:var(--green-l);color:var(--green)">
+      <strong>Capacidade saudável.</strong> A equipe de entrega suporta o volume de vendas com folga para crescer.
+    </div>`
+  }
+}
+
+function aplicar(idx){
+  document.querySelectorAll('.cen-btn').forEach((b,i)=>b.classList.toggle('active', i===idx))
+  if(idx<0) return
+  const c = CENS[idx]
+  g('sl-leads').value=c.leads; g('sl-mql').value=c.mql; g('sl-sql').value=c.sql
+  g('sl-conv').value=c.conv; g('sl-squads').value=c.squads; g('sl-vend').value=c.vend
+  g('sl-prop').value=c.prop; g('inp-tdiag').value=c.tdiag; g('inp-tsetup').value=c.tsetup
+  g('inp-tmrr').value=c.tmrr; g('inp-tvp').value=c.tvp; g('sl-conv-ret').value=c.convRet
+  g('sl-churn').value=c.churn; g('sl-entreg').value=c.entreg
+  g('sl-proj-pessoa').value=c.projP; g('sl-mg').value=c.mg
+  calcular()
+}
+
+calcular()
+</script>
+</body>
+</html>
